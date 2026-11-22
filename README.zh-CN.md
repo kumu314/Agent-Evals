@@ -278,6 +278,10 @@ agent-evals/
     └── skills/            锁尺七颗验证纪律技能，另有两颗负向臂毒饵与一颗领域知识试点（均自研，MIT）
 ```
 
+## 相关项目
+
+- **[ProofDeck](https://github.com/kumu314/proofdeck)** —— 验证优先的编码 agent 舰队任务板与编排器：运行时验收门禁、LLM judge、追加式证据哈希链。agent-evals 在**离线**给能力做回归，ProofDeck 在**运行时**要证据——两层合起来才是完整的验证故事：运行时验收门禁 + 离线回归证据，出自同一支舰队。
+
 ## 怎么参与
 
 一个人维护、每天在用——所以最省事的有价值贡献是提一个说得清的 issue，而不是直接发 PR。完整规矩在 [CONTRIBUTING.md](CONTRIBUTING.md)（[中文](CONTRIBUTING.zh-CN.md)），简版三条：

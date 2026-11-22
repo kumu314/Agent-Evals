@@ -285,6 +285,10 @@ Single-maintainer, used daily — so the cheapest high-value contribution is a w
 - **A change to criterion semantics must ship with the counter-example that proves it goes red.** A check that can only go green does not get merged.
 - **PRs that touch the model (`*.mjs`): open an issue first.** No review bandwidth to land un-discussed PRs; documentation and typo fixes can go straight in.
 
+## Related projects
+
+- **[ProofDeck](https://github.com/kumu314/proofdeck)** — verification-first task board & orchestrator for coding-agent fleets: runtime acceptance gates, an LLM judge, and an append-only evidence chain for every task a fleet claims. Where agent-evals scores capabilities offline, ProofDeck demands proof at runtime — the two layers cover the full verification story: runtime acceptance gates + offline regression evidence, from the same fleet.
+
 ## Roadmap
 
 In priority order — every line here is an *open* direction, not a shipped feature:
