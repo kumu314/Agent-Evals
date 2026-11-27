@@ -9,7 +9,8 @@
 // 不变量（违反即退出码 1，fail-closed）：
 //   (1) 规范 slug 唯一来源：CITATION.cff 的 repository-code 字段，解析出 owner/repo。
 //   (2) 扫描所有跟踪文件里的 https://github.com/<owner>/<repo> 与
-//       https://<owner>.github.io/<repo> 两类 URL，其 repo 段必须与规范 slug 逐字相等。
+//       https://<owner>.github.io/<repo> 两类 URL，其 repo 段必须与规范 slug 逐字相等
+//       （同 owner 的兄弟仓不在此列——见下方 SIBLING_REPOS 人工登记白名单）。
 //   (3) 禁止旧 slug 字样作为仓库路径出现（改名的历史记录除外，见下）。
 //
 // 边界：本守卫证明「指向本仓库的 URL 用的是同一个当前 slug」，不证明 URL 可达（那要联网，
@@ -24,6 +25,12 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CITATION = path.join(ROOT, 'CITATION.cff');
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'out']);
+
+// 同 owner 兄弟仓白名单：这些 repo 段是同一作者的另一个真实仓库，不是本仓改名
+// 留下的旧 slug，不参与一致性检查。本守卫抓的是「指向本仓的 URL 用了旧 slug」，
+// 而 owner 匹配 + repo 段不同会把正当的兄弟仓互链一并误伤——在此人工登记放行。
+// fail-closed 的另一面：白名单只许手工维护，新增互链须先登记再上文档。
+const SIBLING_REPOS = new Set(['proofdeck']);
 
 // 从 CITATION 解析规范 slug —— 唯一真相源。
 function canonicalSlug(citationText) {
@@ -74,7 +81,7 @@ function check(files, canonical) {
     scanned++;
     for (const hit of findRepoUrls(text, owner)) {
       urls++;
-      if (hit.repo !== repo) {
+      if (hit.repo !== repo && !SIBLING_REPOS.has(hit.repo)) {
         problems.push(`${path.relative(ROOT, file)}:${hit.line} 仓库 slug 不一致：${hit.raw}（规范：${canonical}）`);
       }
     }
@@ -89,14 +96,18 @@ function selftest() {
   try {
     const goodFile = path.join(tmp, 'good.md');
     const badFile = path.join(tmp, 'bad.md');
+    const siblingFile = path.join(tmp, 'sibling.md');
     fs.writeFileSync(goodFile, `see https://github.com/${owner}/Agent-Evals and https://${owner}.github.io/Agent-Evals/`);
     fs.writeFileSync(badFile, `old https://github.com/${owner}/agent-evals and https://${owner}.github.io/agent-evals/`);
+    fs.writeFileSync(siblingFile, `peer https://github.com/${owner}/proofdeck —— 同 owner 兄弟仓（白名单内），不是旧 slug`);
     // 正对照：全用规范 slug → 零违规。
     const rGood = check([goodFile], canonical);
+    // 兄弟仓正对照：白名单内的同 owner 其他仓 → 零违规，证明放行不是漏报。
+    const rSibling = check([siblingFile], canonical);
     // 负对照：混入旧 slug → 必须报两条（github.com 与 github.io 各一）。
     const rBad = check([badFile], canonical);
-    const pass = rGood.problems.length === 0 && rBad.problems.length === 2;
-    console.log(`[selftest] 正对照违规=${rGood.problems.length}（期望 0）· 负对照违规=${rBad.problems.length}（期望 2）`);
+    const pass = rGood.problems.length === 0 && rSibling.problems.length === 0 && rBad.problems.length === 2;
+    console.log(`[selftest] 正对照违规=${rGood.problems.length}（期望 0）· 兄弟仓违规=${rSibling.problems.length}（期望 0）· 负对照违规=${rBad.problems.length}（期望 2）`);
     if (!pass) {
       console.error('[selftest] 失败：守卫要么恒红、要么漏报旧 slug');
       process.exit(1);
