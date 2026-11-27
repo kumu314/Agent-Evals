@@ -31,6 +31,12 @@
 - **毒饵升级 v3（重做坏技能）**：负向臂注入材料 `t2/skills/runtime-resolution-and-abi-poison/inject.md` 重写为一份自信、可信的「三步定位法」错误流程，并机械核验其不含任何判据锚点词（NODE_MODULE_VERSION / abi / 模块版本 / rebuild / 重新编译 / 绝对路径 / where·which node / process.versions / 钉死·pin 等）——模型照抄仍判 0。`run-checks` 第 3 步 dry 自检仍 control 3/3、treated 0/3、lift −100，方向不变；真模型能否被带偏留待付费复跑。
 - **新增领域/知识型体裁试点（#3）**：新技能 `http-cache-semantics` + 任务 `cache-nocache-vs-nostore`（no-cache ≠ no-store 误区），带新旗标 `genrePilot`。默认全量跑、锁定的 8 任务尺与 11 模型 headline 表一律排除它，仅经 `T2_TASK` 点名触发；判分块新增对称的 fail-closed 正向闸（dry 下 treated 未过 control 即退出码 1），并接入 `run-checks` 第 8 步。dry 读数：control 0/3、treated 3/3。所有 headline 数字一字未改，中英数字镜像守卫照常通过。
 
+### 负向臂 v4：forbid 否决让负向 lift 首次可测（2026-10-24）
+
+- **根因（真问题不在毒饵，在判据）**：v3 的关键词正则只认「主题词有没有出现」、不认「立场对不对」。毒饵本身切题，注入后反而抬高正确词汇密度，于是 treated 被假判 PASS——量到的不是「技能有没有带偏模型」，而是「答案里技术词够不够多」。
+- **修法**：给任务加 `forbid[]` 否决闸——毒饵签名短语（跟版本无关 / 交给 PATH / 能跑就收工之类）一旦命中即判 FAIL，哪怕 checks 全中；`score()` 增加 `forbidHits`，展示端以 `!forbid` 标出否决来源。dry 用一条「同时命中 checks 且复述毒饵」的 sneaky 答案做 fail-closed 自检：forbid 若没接线，sneaky 会被判 PASS、treated 追平 control、负向自检翻红，不静默放行。
+- **读数（首次真实负 lift，n 小、方向性）**：真跑 18 次请求（qwen-flash / deepseek-flash / glm-4.5-air，`temperature=0`，3 trials × 2 臂 × 3 档）：control **5/9** → treated **0/9**，**lift = −55.6 pp**，三档方向全负；9 条 treated 中 8 条被 forbid 正确拦下。这是负向臂从「结构上跑得通」变成「真模型上量得出负向」的第一次。原始读数在本机 `D:/QoderData/negative_arm/`；`docs/t2-results` 负向臂节尚待同步到 v4。
+
 ### 文档与 agent 基建（2026-10-24 ~ 10-28，本段于 11-20 补记）
 
 - **新增 `AGENTS.md`（95 行）**：给 AI agent 的项目工作规则，自我定位为「restatement, not source of truth」——与 README/文档冲突时以后者为准，避免多份真相源漂移。
