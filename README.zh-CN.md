@@ -26,6 +26,7 @@
 - [全景图](#全景图)
 - [t2 测什么、不测什么](#t2-测什么不测什么)
 - [t2 完整证据链](docs/t2-results.zh-CN.md)
+- [设计配方：行为 → 确定性测试](docs/behavior-to-tests.zh-CN.md)
 - [可复现契约](#可复现契约)
 - [跑起来长什么样](#跑起来长什么样)
 - [目录结构](#目录结构)
@@ -257,6 +258,7 @@ agent-evals/
 ├── assets/            logo.svg + 首屏主视觉
 ├── demo/              一键 demo：自带样例技能库，先红后绿（零配置）
 ├── docs/              eval-primitives.md —— 三套件实证提炼的五条评测原语
+│                       behavior-to-tests.zh-CN.md —— 设计配方：害怕的行为 → 确定性检查
 ├── fleet-eval/        技能库回归（12 项断言，零 API 成本）
 │   ├── fleet-eval.mjs
 │   ├── drill-a1a2.mjs     反向验证脚本：证明新增断言真的会红

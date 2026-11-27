@@ -26,6 +26,7 @@ Turn "how reliable are AI agents at real work" into machine-checkable assertions
 - [How it fits together](#how-it-fits-together)
 - [What t2 does and does not test](#what-t2-does-and-does-not-test)
 - [Full t2 evidence trail](docs/t2-results.md)
+- [Design recipe: behaviors → deterministic tests](docs/behavior-to-tests.md)
 - [Reproducibility contract](#reproducibility-contract)
 - [What a run looks like](#what-a-run-looks-like)
 - [Directory layout](#directory-layout)
@@ -256,6 +257,7 @@ agent-evals/
 ├── assets/            logo.svg + hero banner
 ├── demo/              one-command demo: bundled sample skill library, red first then green (zero config)
 ├── docs/              eval-primitives.md — the five eval primitives distilled from all three suites
+│                       behavior-to-tests.md — design recipe: feared behaviors → deterministic checks
 ├── fleet-eval/        skill-library regression (12 assertions, zero API cost)
 │   ├── fleet-eval.mjs
 │   ├── drill-a1a2.mjs     negative-verification script: proves new assertions really go red
