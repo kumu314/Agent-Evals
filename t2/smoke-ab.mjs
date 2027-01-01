@@ -302,7 +302,9 @@ async function run() {
   const anyErr = rows.some((r) => r.err);
   const poisonRun = activeTasks.length > 0 && activeTasks.every((tk) => tk.poisonOnly);
   const pilotRun = activeTasks.length > 0 && activeTasks.every((tk) => tk.genrePilot);
-  if (pilotRun) {
+  if (c == null || t == null) {
+    console.log('=> 无法比较：至少一臂没有有效答案，不对两臂是否可区分下结论');
+  } else if (pilotRun) {
     // 领域/知识型体裁试点：这是正向任务（带正确技能应更高），期望 treated > control。
     // fail-closed：dry 下若 treated 未拉开（treated<=control），判据或预置答案有问题，退出码 1 拒绝放行。
     const ok = t - c > 0;
