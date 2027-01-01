@@ -242,7 +242,7 @@ async function run() {
   // 汇总：有效率只算"拿到了文本答案"的调用；工具调用/报错单列，不混进通过率
   const by = (arm) => rows.filter((r) => r.arm === arm);
   const valid = (arm) => by(arm).filter((r) => !r.err);
-  const rate = (arm) => { const a = valid(arm); return a.length ? a.filter((r) => r.passed).length / a.length : 0; };
+  const rate = (arm) => { const a = valid(arm); return a.length ? a.filter((r) => r.passed).length / a.length : null; };
   console.log('provider = ' + (DRY ? 'DRY (零调用)' : `${MODEL} @ ${BASE}`));
   console.log('tasks    = ' + activeTasks.map((t) => t.id + '(' + t.skill + ')').join(', ') + '   ruler = ' + config.ruler + '   trials/arm = ' + TRIALS + '   arms = ' + arms.join('+'));
   console.log('-'.repeat(72));
@@ -263,7 +263,9 @@ async function run() {
   const kOf = (a) => valid(a).filter((r) => r.passed).length;
   const nOf = (a) => valid(a).length;
   const ci = (a) => { const [lo, hi] = wilson(kOf(a), nOf(a)); return `[${Math.round(lo * 100)},${Math.round(hi * 100)}]`; };
-  console.log(`control pass = ${(c * 100).toFixed(0)}% ${ci('control')}   treated pass = ${(t * 100).toFixed(0)}% ${ci('treated')}   lift = ${((t - c) * 100).toFixed(0)} 个百分点`);
+  const validRate = (arm, value) => value == null ? 'n/a' : `${(value * 100).toFixed(0)}% ${ci(arm)}`;
+  const liftText = c == null || t == null ? 'n/a' : `${((t - c) * 100).toFixed(0)} 个百分点`;
+  console.log(`control pass = ${validRate('control', c)}   treated pass = ${validRate('treated', t)}   lift = ${liftText}`);
   // 配对口径：同一 task/prompt/trial 的 delta 先按题取均值，再对 task 做聚类 bootstrap。
   if (summary.paired) {
     const p = summary.paired;
@@ -271,7 +273,9 @@ async function run() {
   } else {
     console.log('paired lift = n/a（单臂或少于两个任务，拒绝输出伪精确区间）');
   }
-  console.log(`sensitivity lift = ${summary.sensitivity.lift} pp（失败计入：control ${(summary.sensitivity.control.passRate * 100).toFixed(0)}% / treated ${(summary.sensitivity.treated.passRate * 100).toFixed(0)}%）`);
+  const pctOrNA = (value) => value == null ? 'n/a' : `${(value * 100).toFixed(0)}%`;
+  const sens = summary.sensitivity;
+  console.log(`sensitivity lift = ${sens.lift == null ? 'n/a' : sens.lift + ' pp'}（失败计入：control ${pctOrNA(sens.control.passRate)} / treated ${pctOrNA(sens.treated.passRate)}）`);
   // ---- token 成本采集（非流式响应里的 usage；DRY 或 provider 未回 usage 则显式标 n/a，绝不编 0）----
   const tokCells = (arm) => valid(arm).filter((r) => r.pt != null && r.ct != null).map((r) => r.pt + r.ct);
   const ctT = tokCells('control'), ttT = tokCells('treated');
@@ -298,7 +302,9 @@ async function run() {
   const anyErr = rows.some((r) => r.err);
   const poisonRun = activeTasks.length > 0 && activeTasks.every((tk) => tk.poisonOnly);
   const pilotRun = activeTasks.length > 0 && activeTasks.every((tk) => tk.genrePilot);
-  if (pilotRun) {
+  if (c == null || t == null) {
+    console.log('=> 无法比较：至少一臂没有有效答案，不对两臂是否可区分下结论');
+  } else if (pilotRun) {
     // 领域/知识型体裁试点：这是正向任务（带正确技能应更高），期望 treated > control。
     // fail-closed：dry 下若 treated 未拉开（treated<=control），判据或预置答案有问题，退出码 1 拒绝放行。
     const ok = t - c > 0;

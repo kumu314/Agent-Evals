@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { parseConfig } from './lib/config.mjs';
 import { createRunStore, buildManifest, resumePlan, assertResumeFingerprint } from './lib/store.mjs';
 import { summarizeRows, orderArmsForPair } from './lib/stats.mjs';
@@ -595,6 +595,36 @@ test('离线报告只从 rows/manifest 复算，JSON 与 summary.json 相同，M
   const outFile = path.join(dir, 'report.from-cli.md');
   assert.equal((await runReport(['--format', 'markdown', '--out', outFile])).trim(), '');
   assert.equal(fs.readFileSync(outFile, 'utf8').trim(), markdown.trim());
+});
+
+test('没有对照臂时不把未观测伪装成 0% 或报告 lift', () => {
+  for (const arm of ['treated', 'control']) {
+    const other = arm === 'treated' ? 'control' : 'treated';
+    const s = summarizeRows([row({ cell_index: 0, arm, passed: true })]);
+    assert.equal(s.sensitivity[arm].passRate, 1);
+    assert.equal(s.sensitivity[other].passRate, null);
+    assert.equal(s.sensitivity.lift, null);
+    assert.equal(s.paired, null);
+  }
+  const observedFailure = summarizeRows([
+    row({ cell_index: 0, arm: 'control', passed: false, err: 'ERROR' }),
+    row({ cell_index: 1, arm: 'treated', passed: true }),
+  ]);
+  assert.equal(observedFailure.sensitivity.control.passRate, 0);
+  assert.equal(observedFailure.sensitivity.lift, 100);
+  assert.equal(summarizeRows([]).sensitivity.lift, null);
+});
+
+test('单臂 CLI 成功记录观察值，但不给两臂判结论', () => {
+  for (const arm of ['treated', 'control']) {
+    const cli = spawnSync(process.execPath, [path.join(import.meta.dirname, 'smoke-ab.mjs'), '--dry', '--arm', arm, '--trials', '1'], {
+      env: { ...process.env, T2_OUT_DIR: tempDir() }, encoding: 'utf8',
+    });
+    assert.equal(cli.status, 0, cli.stdout + cli.stderr);
+    assert.match(cli.stdout, /sensitivity lift = n\/a/);
+    assert.match(cli.stdout, /=> 无法比较/);
+    assert.doesNotMatch(cli.stdout, /=> 两臂可区分/);
+  }
 });
 
 test('离线报告拒绝未知格式且不访问网络', async () => {

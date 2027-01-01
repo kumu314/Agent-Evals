@@ -9,7 +9,7 @@ import { summarizeRows } from './lib/stats.mjs';
 
 const FORMATS = ['json', 'markdown'];
 
-const pct = (value) => `${(value * 100).toFixed(0)}%`;
+const pct = (value) => value == null ? 'n/a' : `${(value * 100).toFixed(0)}%`;
 
 function formatMarkdown(summary, manifest) {
   const config = manifest.public_config ?? {};
@@ -34,9 +34,9 @@ function formatMarkdown(summary, manifest) {
   }
   lines.push(
     '',
-    `- control 有效通过率：${pct(summary.sensitivity.control.passRate)}（${summary.sensitivity.control.passed}/${summary.sensitivity.control.total}，失败计入）`,
-    `- treated 有效通过率：${pct(summary.sensitivity.treated.passRate)}（${summary.sensitivity.treated.passed}/${summary.sensitivity.treated.total}，失败计入）`,
-    `- sensitivity lift：${summary.sensitivity.lift} pp`,
+    `- control 失败计入通过率：${pct(summary.sensitivity.control.passRate)}（${summary.sensitivity.control.passed}/${summary.sensitivity.control.total}，失败计入）`,
+    `- treated 失败计入通过率：${pct(summary.sensitivity.treated.passRate)}（${summary.sensitivity.treated.passed}/${summary.sensitivity.treated.total}，失败计入）`,
+    `- sensitivity lift：${summary.sensitivity.lift == null ? 'n/a' : summary.sensitivity.lift + ' pp'}`,
     '',
     '## 配对',
     '',
