@@ -597,6 +597,24 @@ test('离线报告只从 rows/manifest 复算，JSON 与 summary.json 相同，M
   assert.equal(fs.readFileSync(outFile, 'utf8').trim(), markdown.trim());
 });
 
+test('没有对照臂时不把未观测伪装成 0% 或报告 lift', () => {
+  for (const arm of ['treated', 'control']) {
+    const other = arm === 'treated' ? 'control' : 'treated';
+    const s = summarizeRows([row({ cell_index: 0, arm, passed: true })]);
+    assert.equal(s.sensitivity[arm].passRate, 1);
+    assert.equal(s.sensitivity[other].passRate, null);
+    assert.equal(s.sensitivity.lift, null);
+    assert.equal(s.paired, null);
+  }
+  const observedFailure = summarizeRows([
+    row({ cell_index: 0, arm: 'control', passed: false, err: 'ERROR' }),
+    row({ cell_index: 1, arm: 'treated', passed: true }),
+  ]);
+  assert.equal(observedFailure.sensitivity.control.passRate, 0);
+  assert.equal(observedFailure.sensitivity.lift, 100);
+  assert.equal(summarizeRows([]).sensitivity.lift, null);
+});
+
 test('离线报告拒绝未知格式且不访问网络', async () => {
   const dir = path.join(tempDir(), 'empty-run');
   fs.mkdirSync(dir, { recursive: true });

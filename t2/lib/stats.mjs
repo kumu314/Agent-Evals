@@ -51,7 +51,7 @@ function sensitivitySummary(cells, arm) {
   return {
     total: mine.length,
     passed,
-    passRate: mine.length ? passed / mine.length : 0,
+    passRate: mine.length ? passed / mine.length : null,
   };
 }
 
@@ -140,7 +140,7 @@ export function summarizeRows(rawRows, { seed = 0, bootstrapSamples = 2000 } = {
     paired,
     sensitivity: {
       ...sensitivity,
-      lift: round1((treatedRate - controlRate) * 100),
+      lift: treatedRate == null || controlRate == null ? null : round1((treatedRate - controlRate) * 100),
     },
     tokens,
   };
